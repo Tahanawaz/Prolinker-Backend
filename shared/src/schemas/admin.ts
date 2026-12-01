@@ -45,7 +45,7 @@ export const verifyWorkerSchema = z
   })
   .refine((data) => data.status === 'approved' || (data.note?.length ?? 0) >= 5, {
     path: ['note'],
-    message: 'Please explain why the worker was rejected',
+    error: 'Please explain why the worker was rejected',
   });
 export type VerifyWorkerInput = z.infer<typeof verifyWorkerSchema>;
 
@@ -64,7 +64,7 @@ export const platformSettingsSchema = z
     emergencyFundRate: z.number().min(0).max(1).multipleOf(0.0001),
   })
   .partial()
-  .refine((data) => Object.keys(data).length > 0, { message: 'Nothing to update' });
+  .refine((data) => Object.keys(data).length > 0, { error: 'Nothing to update' });
 export type PlatformSettingsInput = z.infer<typeof platformSettingsSchema>;
 
 export const categoryCreateSchema = z.strictObject({
@@ -83,7 +83,7 @@ export type CategoryCreateInput = z.infer<typeof categoryCreateSchema>;
 export const categoryUpdateSchema = categoryCreateSchema
   .extend({ isActive: z.boolean() })
   .partial()
-  .refine((data) => Object.keys(data).length > 0, { message: 'Nothing to update' });
+  .refine((data) => Object.keys(data).length > 0, { error: 'Nothing to update' });
 export type CategoryUpdateInput = z.infer<typeof categoryUpdateSchema>;
 
 export const auditLogQuerySchema = paginationQuerySchema.extend({

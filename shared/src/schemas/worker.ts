@@ -36,7 +36,7 @@ export const workerProfileSchema = z
     bio: z.string().trim().max(1000).nullable(),
   })
   .partial()
-  .refine((data) => Object.keys(data).length > 0, { message: 'Nothing to update' });
+  .refine((data) => Object.keys(data).length > 0, { error: 'Nothing to update' });
 export type WorkerProfileInput = z.infer<typeof workerProfileSchema>;
 
 export const workerAvailabilitySchema = z.strictObject({ isAvailable: z.boolean() });

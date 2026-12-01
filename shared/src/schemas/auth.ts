@@ -47,7 +47,7 @@ export const signupSchema = registerSchema
   })
   .refine((data) => data.password === data.confirmPassword, {
     path: ['confirmPassword'],
-    message: 'Passwords do not match',
+    error: 'Passwords do not match',
   });
 export type SignupInput = z.infer<typeof signupSchema>;
 
@@ -66,7 +66,7 @@ export const changePasswordSchema = z
   })
   .refine((data) => data.currentPassword !== data.newPassword, {
     path: ['newPassword'],
-    message: 'New password must be different from the current one',
+    error: 'New password must be different from the current one',
   });
 export type ChangePasswordInput = z.infer<typeof changePasswordSchema>;
 
@@ -82,5 +82,5 @@ export const updateProfileSchema = z
       .nullable(),
   })
   .partial()
-  .refine((data) => Object.keys(data).length > 0, { message: 'Nothing to update' });
+  .refine((data) => Object.keys(data).length > 0, { error: 'Nothing to update' });
 export type UpdateProfileInput = z.infer<typeof updateProfileSchema>;

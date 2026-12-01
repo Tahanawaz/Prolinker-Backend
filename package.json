@@ -7,15 +7,17 @@
     "dev": "tsx watch --clear-screen=false src/server.ts",
     "build": "tsup",
     "start": "node --enable-source-maps dist/server.js",
-    "typecheck": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json && tsc -p shared/tsconfig.json",
+    "lint": "eslint .",
     "test": "vitest run",
     "test:watch": "vitest",
-    "seed:users": "tsx scripts/seed-users.ts",
-    "create:super-admin": "tsx scripts/create-super-admin.ts",
+    "format": "prettier --write .",
+    "check": "prettier --check . && eslint . && npm run typecheck && vitest run",
     "db:push": "tsx scripts/db.ts push",
     "db:push:seed": "tsx scripts/db.ts push:seed",
-    "db:types": "tsx scripts/db.ts types",
-    "lint": "eslint ."
+    "db:types": "tsx scripts/db.ts types && prettier --write shared/src/types/database.types.ts",
+    "create:super-admin": "tsx scripts/create-super-admin.ts",
+    "seed:users": "tsx scripts/seed-users.ts"
   },
   "dependencies": {
     "@prolinker/shared": "*",
@@ -32,15 +34,23 @@
     "zod": "^4.6.7"
   },
   "devDependencies": {
+    "@eslint/js": "^9.39.5",
     "@types/compression": "^1.7.5",
     "@types/cors": "^2.8.17",
     "@types/express": "^5.0.6",
     "@types/node": "^22.20.5",
     "@types/supertest": "^6.0.2",
+    "eslint": "^9.39.5",
+    "eslint-config-prettier": "^10.1.8",
+    "globals": "^17.14.0",
     "pino-pretty": "^13.0.0",
+    "prettier": "^3.6.2",
+    "supabase": "^3.3.0",
     "supertest": "^7.3.2",
     "tsup": "^9.0.0",
     "tsx": "^4.23.15",
+    "typescript": "~6.0.3",
+    "typescript-eslint": "^8.73.0",
     "vitest": "^5.1.1"
   },
   "description": "",
@@ -50,5 +60,19 @@
   },
   "keywords": [],
   "author": "",
-  "license": "ISC"
+  "license": "ISC",
+  "workspaces": [
+    "shared"
+  ],
+  "engines": {
+    "node": ">=20.11"
+  },
+  "prettier": {
+    "semi": true,
+    "singleQuote": true,
+    "trailingComma": "all",
+    "printWidth": 100,
+    "tabWidth": 2,
+    "endOfLine": "lf"
+  }
 }
