@@ -56,6 +56,19 @@ export const refreshSessionSchema = z.strictObject({
 });
 export type RefreshSessionInput = z.infer<typeof refreshSessionSchema>;
 
+/** Email verification code (Supabase OTP; 6 digits by default, up to 10 allowed). */
+export const verifyEmailSchema = z.strictObject({
+  email: emailSchema,
+  code: z
+    .string()
+    .trim()
+    .regex(/^\d{6,10}$/, 'Enter the numeric code from your email'),
+});
+export type VerifyEmailInput = z.infer<typeof verifyEmailSchema>;
+
+export const resendCodeSchema = z.strictObject({ email: emailSchema });
+export type ResendCodeInput = z.infer<typeof resendCodeSchema>;
+
 export const forgotPasswordSchema = z.strictObject({ email: emailSchema });
 export type ForgotPasswordInput = z.infer<typeof forgotPasswordSchema>;
 

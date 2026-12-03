@@ -2,7 +2,9 @@ import {
   BOOKING_STATUSES,
   USER_ROLES,
   VERIFICATION_STATUSES,
+  type AdminAnalytics,
   type AdminStats,
+  type AnalyticsQuery,
   type AdminUser,
   type AdminUserDetail,
   type AdminUserListQuery,
@@ -77,7 +79,87 @@ async function requireUser(id: string): Promise<ProfileRow> {
   return user;
 }
 
+const DAY_MS = 86_400_000;
+const dayKey = (value: string | Date): string => new Date(value).toISOString().slice(0, 10);
+
+/** Every UTC day in the window, oldest first, so charts have no gaps. */
+function buildDays(days: number): string[] {
+  const today = Date.now();
+  return Array.from({ length: days }, (_, i) => dayKey(new Date(today - (days - 1 - i) * DAY_MS)));
+}
+
 export const adminService = {
+  async analytics(query: AnalyticsQuery): Promise<AdminAnalytics> {
+    const dates = buildDays(query.days);
+    const since = new Date(`${dates[0] ?? dayKey(new Date())}T00:00:00.000Z`).toISOString();
+    const rows = await adminRepository.analyticsRows(since);
+
+    const signups = new Map(dates.map((d) => [d, { customers: 0, workers: 0 }]));
+    for (const row of rows.profiles) {
+      const bucket = signups.get(dayKey(row.created_at));
+      if (!bucket) continue;
+      if (row.role === 'customer') bucket.customers += 1;
+      else if (row.role === 'worker') bucket.workers += 1;
+    }
+
+    const bookings = new Map(dates.map((d) => [d, { total: 0, completed: 0 }]));
+    for (const row of rows.bookings) {
+      const bucket = bookings.get(dayKey(row.created_at));
+      if (!bucket) continue;
+      bucket.total += 1;
+      if (row.status === 'completed') bucket.completed += 1;
+    }
+
+    const revenue = new Map(dates.map((d) => [d, { gross: 0, commission: 0 }]));
+    for (const row of rows.payments) {
+      if (!row.paid_at) continue;
+      const bucket = revenue.get(dayKey(row.paid_at));
+      if (!bucket) continue;
+      bucket.gross += row.amount;
+      bucket.commission += row.commission_amount;
+    }
+
+    const perCategory = new Map<string, number>();
+    for (const row of rows.workerCategories) {
+      perCategory.set(row.category_id, (perCategory.get(row.category_id) ?? 0) + 1);
+    }
+    const perCity = new Map<string, number>();
+    for (const row of rows.cities) {
+      if (row.city) perCity.set(row.city, (perCity.get(row.city) ?? 0) + 1);
+    }
+    const profileById = new Map(rows.topProfiles.map((p) => [p.id, p]));
+
+    return {
+      days: query.days,
+      signups: dates.map((date) => ({
+        date,
+        ...(signups.get(date) ?? { customers: 0, workers: 0 }),
+      })),
+      bookings: dates.map((date) => ({
+        date,
+        ...(bookings.get(date) ?? { total: 0, completed: 0 }),
+      })),
+      revenue: dates.map((date) => ({
+        date,
+        ...(revenue.get(date) ?? { gross: 0, commission: 0 }),
+      })),
+      workersByCategory: rows.categories
+        .map((c) => ({ categoryId: c.id, name: c.name, workers: perCategory.get(c.id) ?? 0 }))
+        .sort((a, b) => b.workers - a.workers),
+      topWorkers: rows.topWorkers.map((w) => ({
+        id: w.profile_id,
+        fullName: profileById.get(w.profile_id)?.full_name ?? 'Unknown',
+        city: profileById.get(w.profile_id)?.city ?? null,
+        avgRating: w.avg_rating,
+        totalJobs: w.total_jobs,
+      })),
+      usersByCity: [...perCity.entries()]
+        .map(([city, users]) => ({ city, users }))
+        .sort((a, b) => b.users - a.users)
+        .slice(0, 8),
+    };
+  },
+
   async stats(): Promise<AdminStats> {
     return adminStatsSchema.parse(await adminRepository.stats());
   },

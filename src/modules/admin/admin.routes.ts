@@ -1,5 +1,6 @@
 import {
   adminUserListQuerySchema,
+  analyticsQuerySchema,
   adminWorkerListQuerySchema,
   auditLogQuerySchema,
   categoryCreateSchema,
@@ -36,6 +37,13 @@ adminRouter.use((_req, res, next) => {
   res.setHeader('Cache-Control', 'no-store');
   next();
 });
+
+adminRouter.get(
+  '/analytics',
+  handler({ query: analyticsQuerySchema }, async ({ res, query }) => {
+    sendSuccess(res, await adminService.analytics(query));
+  }),
+);
 
 adminRouter.get(
   '/stats',

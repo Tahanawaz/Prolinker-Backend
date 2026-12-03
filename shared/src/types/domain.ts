@@ -227,3 +227,21 @@ export interface AuditLogEntry {
   metadata: Record<string, unknown>;
   createdAt: string;
 }
+
+/** Time-series and breakdowns for the admin analytics dashboard. */
+export interface AdminAnalytics {
+  days: number;
+  /** One entry per day (UTC), oldest first, zero-filled. */
+  signups: { date: string; customers: number; workers: number }[];
+  bookings: { date: string; total: number; completed: number }[];
+  revenue: { date: string; gross: number; commission: number }[];
+  workersByCategory: { categoryId: string; name: string; workers: number }[];
+  topWorkers: {
+    id: string;
+    fullName: string;
+    city: string | null;
+    avgRating: number;
+    totalJobs: number;
+  }[];
+  usersByCity: { city: string; users: number }[];
+}

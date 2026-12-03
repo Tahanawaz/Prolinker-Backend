@@ -1,6 +1,6 @@
 import { ERROR_CODES, type ApiFailure } from '@prolinker/shared';
 import type { RequestHandler } from 'express';
-import { rateLimit, type Options } from 'express-rate-limit';
+import { ipKeyGenerator, rateLimit, type Options } from 'express-rate-limit';
 
 import { env } from '../config/env';
 import { requestIdOf } from '../lib/requestId';
@@ -45,6 +45,33 @@ export const sensitiveLimiter = createLimiter(15 * 60 * 1000, 20);
  * forgot-password). Supabase Auth applies its own limits as a second layer.
  */
 export const authLimiter = createLimiter(15 * 60 * 1000, env.AUTH_RATE_LIMIT_MAX);
+
+/**
+ * Verification-code endpoints: keyed by IP *and* target email, so a 6-digit
+ * code cannot be brute-forced by rotating IPs against one mailbox, nor can
+ * one IP lock out everybody else's mailboxes.
+ */
+export function createOtpLimiter(limit: number): RequestHandler {
+  return rateLimit({
+    windowMs: 15 * 60 * 1000,
+    limit,
+    standardHeaders: 'draft-7',
+    legacyHeaders: false,
+    handler: onLimitReached,
+    keyGenerator: (req) => {
+      const body: unknown = req.body;
+      const email =
+        typeof body === 'object' &&
+        body !== null &&
+        'email' in body &&
+        typeof body.email === 'string'
+          ? body.email.trim().toLowerCase().slice(0, 254)
+          : '';
+      return `${ipKeyGenerator(req.ip ?? '')}|${email}`;
+    },
+  });
+}
+export const otpLimiter = createOtpLimiter(env.OTP_RATE_LIMIT_MAX);
 
 /** Token refresh happens routinely, so it gets a roomier budget. */
 export const refreshLimiter = createLimiter(15 * 60 * 1000, 60);

@@ -61,6 +61,9 @@ const envSchema = z.object({
   /** Per-IP attempts on login / register / forgot-password per 15 minutes. */
   AUTH_RATE_LIMIT_MAX: z.coerce.number().int().positive().default(10),
 
+  /** Verification-code attempts (verify + resend) per IP+email per 15 minutes. */
+  OTP_RATE_LIMIT_MAX: z.coerce.number().int().positive().default(8),
+
   /** How long a user's role/active flag is cached per instance (0 disables). */
   AUTH_CACHE_TTL_MS: z.coerce.number().int().min(0).max(300_000).default(30_000),
 });
@@ -84,8 +87,15 @@ function loadEnv(): Env {
   const parsed = envSchema.safeParse(source);
   if (!parsed.success) {
     // Print field names + reasons only, never values (they may be secrets).
+    const aliases: Record<string, string> = {
+      SUPABASE_SERVICE_ROLE_KEY: 'SUPABASE_SECRET_KEY (Supabase → Project Settings → API Keys)',
+      SUPABASE_ANON_KEY: 'SUPABASE_PUBLISHABLE_KEY (Supabase → Project Settings → API Keys)',
+    };
     const issues = parsed.error.issues
-      .map((issue) => `  - ${issue.path.join('.')}: ${issue.message}`)
+      .map((issue) => {
+        const name = issue.path.join('.');
+        return `  - ${aliases[name] ?? name}: ${issue.message}`;
+      })
       .join('\n');
     console.error(`Invalid server environment configuration:\n${issues}`);
     process.exit(1);

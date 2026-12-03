@@ -6,8 +6,10 @@ import type {
   LoginResult,
   RegisterInput,
   RegisterResult,
+  ResendCodeInput,
   TablesUpdate,
   UpdateProfileInput,
+  VerifyEmailInput,
 } from '@prolinker/shared';
 
 import { AppError } from '../../lib/AppError';
@@ -70,6 +72,17 @@ export const authService = {
       requiresEmailConfirmation: session === null,
       session: session ? toAuthSession(session) : null,
     };
+  },
+
+  /** Confirm the email with the emailed code and sign the user straight in. */
+  async verifyEmail(input: VerifyEmailInput): Promise<LoginResult> {
+    const { userId, session } = await authGateway.verifySignupCode(input.email, input.code);
+    const profile = await requireActiveProfile(userId, session.access_token);
+    return { session: toAuthSession(session), user: toCurrentUser(profile) };
+  },
+
+  async resendCode(input: ResendCodeInput): Promise<void> {
+    await authGateway.resendSignupCode(input.email);
   },
 
   async login(input: LoginInput): Promise<LoginResult> {

@@ -26,6 +26,7 @@ interface Case {
  */
 const MATRIX: Case[] = [
   { method: 'get', path: '/admin/stats', allowed: ['admin', 'super_admin'] },
+  { method: 'get', path: '/admin/analytics', allowed: ['admin', 'super_admin'] },
   { method: 'get', path: '/admin/users', allowed: ['admin', 'super_admin'] },
   { method: 'get', path: '/admin/workers', allowed: ['admin', 'super_admin'] },
   {

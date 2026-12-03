@@ -44,6 +44,12 @@ enable_confirmations = true
 double_confirm_changes = true
 secure_password_change = true
 max_frequency = "1m0s"
+otp_length = 6
+otp_expiry = 3600
+
+[auth.email.template.confirmation]
+subject = "Your ProLinker verification code"
+content_path = "./supabase/templates/confirmation.html"
 
 [auth.sms]
 # Phone OTP-ready: enable once an SMS provider (e.g. Twilio) is configured.

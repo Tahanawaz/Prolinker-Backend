@@ -1,7 +1,7 @@
 import { Router } from 'express';
 
 import { authenticate } from '../../middleware/authenticate';
-import { authLimiter, refreshLimiter } from '../../middleware/rateLimiters';
+import { authLimiter, otpLimiter, refreshLimiter } from '../../middleware/rateLimiters';
 import { authController } from './auth.controller';
 
 /**
@@ -12,6 +12,8 @@ export const authRouter = Router();
 
 // Public
 authRouter.post('/register', authLimiter, authController.register);
+authRouter.post('/verify-email', authLimiter, otpLimiter, authController.verifyEmail);
+authRouter.post('/resend-code', authLimiter, otpLimiter, authController.resendCode);
 authRouter.post('/login', authLimiter, authController.login);
 authRouter.post('/forgot-password', authLimiter, authController.forgotPassword);
 authRouter.post('/refresh', refreshLimiter, authController.refresh);

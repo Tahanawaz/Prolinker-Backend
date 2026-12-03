@@ -17,6 +17,7 @@ export default defineConfig({
       // keep credential rate limits out of the way (they are tested separately).
       AUTH_CACHE_TTL_MS: '0',
       AUTH_RATE_LIMIT_MAX: '1000',
+      OTP_RATE_LIMIT_MAX: '1000',
     },
     // Each test file gets a fresh module graph, so mocks never leak between files.
     isolate: true,

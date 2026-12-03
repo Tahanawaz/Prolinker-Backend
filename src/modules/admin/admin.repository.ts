@@ -10,7 +10,75 @@ export type SettingsRow = Tables<'platform_settings'>;
 export type AuditLogRow = Tables<'audit_logs'>;
 
 /** Admin data access. Service-role client: callers MUST have checked permissions. */
+/** Rows read per analytics query; a hard cap so a huge table can never blow up memory. */
+const ANALYTICS_ROW_CAP = 20_000;
+
 export const adminRepository = {
+  async analyticsRows(sinceIso: string) {
+    const [profiles, bookings, payments, workerCategories, categories, topWorkers, cities] =
+      await Promise.all([
+        supabaseAdmin
+          .from('profiles')
+          .select('created_at, role')
+          .gte('created_at', sinceIso)
+          .limit(ANALYTICS_ROW_CAP),
+        supabaseAdmin
+          .from('bookings')
+          .select('created_at, status')
+          .gte('created_at', sinceIso)
+          .limit(ANALYTICS_ROW_CAP),
+        supabaseAdmin
+          .from('payments')
+          .select('paid_at, amount, commission_amount')
+          .eq('status', 'paid')
+          .gte('paid_at', sinceIso)
+          .limit(ANALYTICS_ROW_CAP),
+        supabaseAdmin.from('worker_categories').select('category_id').limit(ANALYTICS_ROW_CAP),
+        supabaseAdmin.from('categories').select('id, name').eq('is_active', true),
+        supabaseAdmin
+          .from('workers')
+          .select('profile_id, avg_rating, total_jobs')
+          .eq('verification_status', 'approved')
+          .order('avg_rating', { ascending: false })
+          .order('total_jobs', { ascending: false })
+          .limit(5),
+        supabaseAdmin
+          .from('profiles')
+          .select('city')
+          .in('role', ['customer', 'worker'])
+          .not('city', 'is', null)
+          .limit(ANALYTICS_ROW_CAP),
+      ]);
+    for (const result of [
+      profiles,
+      bookings,
+      payments,
+      workerCategories,
+      categories,
+      topWorkers,
+      cities,
+    ]) {
+      if (result.error) throw toAppError(result.error, 'loading analytics');
+    }
+
+    const topIds = (topWorkers.data ?? []).map((w) => w.profile_id);
+    const topProfiles = topIds.length
+      ? await supabaseAdmin.from('profiles').select('id, full_name, city').in('id', topIds)
+      : { data: [], error: null };
+    if (topProfiles.error) throw toAppError(topProfiles.error, 'loading analytics');
+
+    return {
+      profiles: profiles.data ?? [],
+      bookings: bookings.data ?? [],
+      payments: payments.data ?? [],
+      workerCategories: workerCategories.data ?? [],
+      categories: categories.data ?? [],
+      topWorkers: topWorkers.data ?? [],
+      topProfiles: topProfiles.data,
+      cities: cities.data ?? [],
+    };
+  },
+
   async stats(): Promise<unknown> {
     const { data, error } = await supabaseAdmin.rpc('admin_dashboard_stats');
     if (error) throw toAppError(error, 'loading dashboard stats');

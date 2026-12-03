@@ -4,7 +4,9 @@ import {
   loginSchema,
   refreshSessionSchema,
   registerSchema,
+  resendCodeSchema,
   updateProfileSchema,
+  verifyEmailSchema,
 } from '@prolinker/shared';
 
 import { sendSuccess } from '../../lib/apiResponse';
@@ -15,6 +17,17 @@ import { authService } from './auth.service';
 export const authController = {
   register: handler({ body: registerSchema }, async ({ res, body }) => {
     sendSuccess(res, await authService.register(body), 201);
+  }),
+
+  verifyEmail: handler({ body: verifyEmailSchema }, async ({ res, body }) => {
+    sendSuccess(res, await authService.verifyEmail(body));
+  }),
+
+  resendCode: handler({ body: resendCodeSchema }, async ({ res, body }) => {
+    await authService.resendCode(body);
+    sendSuccess(res, {
+      message: 'If this email is awaiting verification, a new code has been sent.',
+    });
   }),
 
   login: handler({ body: loginSchema }, async ({ res, body }) => {

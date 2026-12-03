@@ -80,6 +80,42 @@ export const authGateway = {
     return { userId: data.user.id, isNewUser, session: data.session };
   },
 
+  /** Confirm a sign-up with the code emailed to the user; returns a signed-in session. */
+  async verifySignupCode(
+    email: string,
+    code: string,
+  ): Promise<{ userId: string; session: Session }> {
+    const { data, error } = await createAuthClient().auth.verifyOtp({
+      email,
+      token: code,
+      type: 'email',
+    });
+    if (error) {
+      if (error.code === 'otp_expired' || error.status === 403 || error.status === 400) {
+        throw AppError.badRequest('Invalid or expired verification code');
+      }
+      fail(error, 'verify-code');
+    }
+    if (!data.user || !data.session)
+      throw AppError.badRequest('Invalid or expired verification code');
+    return { userId: data.user.id, session: data.session };
+  },
+
+  async resendSignupCode(email: string): Promise<void> {
+    const { error } = await createAuthClient().auth.resend({
+      type: 'signup',
+      email,
+      options: { emailRedirectTo: `${env.APP_URL}/login?confirmed=1` },
+    });
+    // Never reveal whether the email exists: log and carry on (rate limits still surface).
+    if (error) {
+      if (error.code === 'over_request_rate_limit' || error.code === 'over_email_send_rate_limit') {
+        throw toAuthAppError(error, 'resend-code');
+      }
+      logger.warn({ code: error.code }, 'Verification code not resent');
+    }
+  },
+
   async signIn(email: string, password: string): Promise<{ userId: string; session: Session }> {
     const { data, error } = await createAuthClient().auth.signInWithPassword({ email, password });
     if (error) fail(error, 'sign-in');
